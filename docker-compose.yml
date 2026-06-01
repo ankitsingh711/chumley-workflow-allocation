@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: workforce-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: workforce_allocation
+      POSTGRES_USER: workforce
+      POSTGRES_PASSWORD: workforce
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U workforce -d workforce_allocation"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: workforce-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://workforce:workforce@db:5432/workforce_allocation?schema=public
+      AUTH_SECRET: replace-with-a-strong-random-secret
+      AUTH_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_NAME: Workforce Allocation
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres-data:
